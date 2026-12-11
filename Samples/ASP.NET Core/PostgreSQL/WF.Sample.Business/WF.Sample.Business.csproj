@@ -3,14 +3,14 @@
     <TargetFramework>netstandard2.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="WorkflowEngine.NETCore-Core" Version="23.0.1" />
-    <PackageReference Include="WorkflowEngine.NETCore-FilesPlugin" Version="23.0.1" />
-    <PackageReference Include="WorkflowEngine.NETCore-Migrator" Version="23.0.1" />
+    <PackageReference Include="WorkflowEngine.NETCore-Core"><Version Condition="'$(ManagePackageVersionsCentrally)' != 'true'">[23.0.2]</Version><VersionOverride Condition="'$(ManagePackageVersionsCentrally)' == 'true'">[23.0.2]</VersionOverride></PackageReference>
+    <PackageReference Include="WorkflowEngine.NETCore-FilesPlugin"><Version Condition="'$(ManagePackageVersionsCentrally)' != 'true'">[23.0.2]</Version><VersionOverride Condition="'$(ManagePackageVersionsCentrally)' == 'true'">[23.0.2]</VersionOverride></PackageReference>
+    <PackageReference Include="WorkflowEngine.NETCore-Migrator"><Version Condition="'$(ManagePackageVersionsCentrally)' != 'true'">[23.0.2]</Version><VersionOverride Condition="'$(ManagePackageVersionsCentrally)' == 'true'">[23.0.2]</VersionOverride></PackageReference>
   </ItemGroup>
   <ItemGroup>
-    <None Remove="Scripts\CreateObjects.sql" />
-    <EmbeddedResource Include="Scripts\CreateObjects.sql" />
-    <None Remove="Scripts\FillData.sql" />
-    <EmbeddedResource Include="Scripts\FillData.sql" />
+    <None Remove="Scripts\CreateObjects.sql"/>
+    <EmbeddedResource Include="Scripts\CreateObjects.sql"/>
+    <None Remove="Scripts\FillData.sql"/>
+    <EmbeddedResource Include="Scripts\FillData.sql"/>
   </ItemGroup>
 </Project>

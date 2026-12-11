@@ -1,0 +1,20 @@
+<Project>
+  <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <WarningsAsErrors>$(WarningsAsErrors);CS0419;CS1570;CS1571;CS1572;CS1574;CS1580;CS1581;CS1584;CS1587;CS1589;CS1590;CS1592;CS1658;CS1710;CS1711;CS1723;CS1734;CS1735</WarningsAsErrors>
+    <!-- Keep NuGet audit findings visible without blocking builds on newly published advisories. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);CS1573;CS1591;CS1712;CSENSE026;NU1900;NU1901;NU1902;NU1903;NU1904;NU1905</WarningsNotAsErrors>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(IsPackable)' != 'false'                             and !$(MSBuildProjectName.EndsWith('Test'))                             and Exists('$(MSBuildProjectDirectory)/README.md')">
+    <PackageReadmeFile Condition="'$(PackageReadmeFile)' == ''">README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(PackageReadmeFile)' == 'README.md'                         and Exists('$(MSBuildProjectDirectory)/README.md')">
+    <None Include="$(MSBuildProjectDirectory)/README.md" Pack="true" PackagePath="$(PackageReadmeFile)"/>
+  </ItemGroup>
+  <Target Name="ValidateRequiredPackageReadme" BeforeTargets="GenerateNuspec" Condition="'$(IsPackable)' != 'false' and '$(PackageId)' != ''">
+    <Error Condition="'$(PackageReadmeFile)' == ''" Code="WFE0001" Text="Package $(PackageId) must set PackageReadmeFile to README.md."/>
+    <Error Condition="'$(PackageReadmeFile)' != '' and '$(PackageReadmeFile)' != 'README.md'" Code="WFE0001" Text="Package $(PackageId) must set PackageReadmeFile to README.md; found $(PackageReadmeFile)."/>
+    <Error Condition="'$(PackageLicenseFile)' == ''" Code="WFE0002" Text="Package $(PackageId) must set PackageLicenseFile to LICENSE.md."/>
+    <Error Condition="'$(PackageLicenseFile)' != '' and '$(PackageLicenseFile)' != 'LICENSE.md'" Code="WFE0002" Text="Package $(PackageId) must set PackageLicenseFile to LICENSE.md; found $(PackageLicenseFile)."/>
+  </Target>
+</Project>

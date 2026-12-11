@@ -103,7 +103,7 @@
                   type="number"></el-input>
         <el-input v-if="parameterFromProcess.EndValue" v-model="FormData.EndValue" :disabled="readonly" style="width:180px"></el-input>
       </el-form-item>
-      <el-form-item :rules="getFieldRules('Step')" prop="Step">
+      <el-form-item :rules="getIntStepRules()" prop="Step">
         <template #label>{{ customLabels.Step }}
           <span :style="parameterFromProcess.Step ? {color:parameterFromProcessColor}: {}"
                 class="WorkflowDesignerParameterFromProcess"
@@ -414,51 +414,66 @@
       return res;
     };
 
-    methods.getDateStepRules = function () {
+    methods.getIntStepRules = function () {
       var res = [
-        {required: true, message: WorkflowDesignerConstants.FieldIsRequired, trigger: 'blur'}
+        {required: true, message: WorkflowDesignerConstants.FieldIsRequired, trigger: ['change', 'blur']}
       ];
       var validator = function (rule, value, callback) {
-        var step = data.FormData.Step
+        var step = value;
         if (WorkflowDesignerCommon.containsAt(step)) {
           callback();
-          return
-        }
-        var isValid = true;
-        step = step.trim();
-        var stepArray = step.split(/\s+/);
-        step = stepArray.join(' ');
-
-        var yearsRegex = new RegExp('\d*\s*((years)|(year)|(y))(\W|\d|$)');
-        var monthsRegex = new RegExp('\d*\s*((months)|(month)|(mm))(\W|\d|$)');
-        var daysRegex = new RegExp('\d*\s*((days)|(day)|(d))(\W|\d|$)');
-        var hoursRegex = new RegExp('\d*\s*((hours)|(hour)|(h))(\W|\d|$)');
-        var minutesRegex = new RegExp('\d*\s*((minutes)|(minute)|(m))(\W|\d|$)');
-        var secondsRegex = new RegExp('\d*\s*((seconds)|(second)|(s))(\W|\d|$)');
-        var millisecondsRegex = new RegExp('\d*\s*((milliseconds)|(millisecond)|(ms))(\W|\d|$)');
-
-        var isCorrect = true;
-        stepArray.forEach(function (step) {
-          isCorrect &= yearsRegex.test(step)
-            || monthsRegex.test(step)
-            || daysRegex.test(step)
-            || hoursRegex.test(step)
-            || minutesRegex.test(step)
-            || secondsRegex.test(step)
-            || millisecondsRegex.test(step);
-        });
-
-        if (!(step && isCorrect)) {
-          isValid = false;
+          return;
         }
 
-        if (isValid) {
+        step = String(step ?? '').trim();
+        var isCorrect = /^\+?\d+$/.test(step)
+          && Number(step) > 0
+          && Number(step) <= 2147483647;
+
+        if (isCorrect) {
           callback();
         } else {
           callback(new Error(rule.message));
         }
       };
-      res.push({validator: validator, message: WorkflowDesignerConstants.FieldIsNotCorrected, trigger: 'blur'});
+      res.push({validator: validator, message: WorkflowDesignerConstants.FieldIsNotCorrected, trigger: ['change', 'blur']});
+      return res;
+    };
+
+    methods.getDateStepRules = function () {
+      var res = [
+        {required: true, message: WorkflowDesignerConstants.FieldIsRequired, trigger: ['change', 'blur']}
+      ];
+      var validator = function (rule, value, callback) {
+        var step = value;
+        if (WorkflowDesignerCommon.containsAt(step)) {
+          callback();
+          return
+        }
+        step = String(step ?? '').trim();
+        var maxValue = 2147483647;
+        var numericStep = /^\+?\d+$/.test(step) && Number(step) > 0
+          && Number(step) <= maxValue;
+        var aliases = {y: 'year', mm: 'month', d: 'day', h: 'hour', m: 'minute', s: 'second', ms: 'millisecond'};
+        var totals = {};
+        var remainder = step.replace(
+          /(\d+)\s*(years?|months?|milliseconds?|minutes?|seconds?|hours?|days?|mm|ms|y|d|h|m|s)\s*(?:,\s*)?/gi,
+          function (match, value, unit) {
+            unit = unit.toLowerCase();
+            var key = aliases[unit] || unit.replace(/s$/, '');
+            totals[key] = (totals[key] || 0) + Number(value);
+            return totals[key] <= maxValue ? '' : match;
+          }).trim();
+        var isCorrect = numericStep || (!remainder
+          && Object.values(totals).some(value => value > 0));
+
+        if (isCorrect) {
+          callback();
+        } else {
+          callback(new Error(rule.message));
+        }
+      };
+      res.push({validator: validator, message: WorkflowDesignerConstants.FieldIsNotCorrected, trigger: ['change', 'blur']});
 
       return res;
     };

@@ -58,6 +58,13 @@
       <el-input v-model="FormData.LoopCounterValueParameterName" :readonly="readonly"></el-input>
     </el-form-item>
 
+    <el-form-item
+      :label="Field?.Separator?.Label"
+      :prop="Field?.Separator?.Name"
+      :rules="getFieldRules(Field.Separator)">
+      <el-input v-model="FormData.Separator" :readonly="readonly"></el-input>
+    </el-form-item>
+
   </div>
 
   <table class="WorkflowDesignerTable" style="margin-bottom: 10px">
@@ -129,7 +136,6 @@
         Reverse: false
       },
       values: [{value: ''}],
-      separator: null,
       isCorrectValues: true
     }
   }
@@ -229,11 +235,11 @@
       var separator = data.FormData.Separator;
       var values = data.FormData.Values;
 
-      data.separator = separator != null ? separator : ',';
+      data.FormData.Separator = separator != null ? separator : ',';
       if (data.FormData.Values != null) {
         data.values = [];
 
-        var list = values.split(data.separator);
+        var list = values.split(data.FormData.Separator);
         for (var i = 0; i < list.length; i++) {
           data.values.push({value: list[i]});
         }
@@ -274,8 +280,7 @@
       });
       data.isCorrectValues = isValid;
 
-      data.FormData.Separator = data.separator;
-      data.FormData.Values = stringValues.join(data.separator);
+      data.FormData.Values = stringValues.join(data.FormData.Separator);
 
       var value = WorkflowDesignerCommon.toString(data.FormData);
 

@@ -7,31 +7,31 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Autofac.Configuration" Version="7.0.0" />
-    <PackageReference Include="Autofac.Extensions.DependencyInjection" Version="10.0.0" />
-    <PackageReference Include="AutoMapper" Version="8.0.0" />
-    <PackageReference Include="AutoMapper.Extensions.Microsoft.DependencyInjection" Version="6.0.0" />
-    <PackageReference Include="Microsoft.AspNetCore.Mvc.Razor.RuntimeCompilation" Version="10.0.5" />
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
-    <PackageReference Include="WorkflowEngine.NETCore-Core" Version="23.0.1" />
+    <PackageReference Include="Autofac.Configuration" Version="7.0.0"/>
+    <PackageReference Include="Autofac.Extensions.DependencyInjection" Version="10.0.0"/>
+    <PackageReference Include="AutoMapper" Version="8.0.0"/>
+    <PackageReference Include="AutoMapper.Extensions.Microsoft.DependencyInjection" Version="6.0.0"/>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Razor.RuntimeCompilation" Version="10.0.5"/>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3"/>
+    <PackageReference Include="WorkflowEngine.NETCore-Core"><Version Condition="'$(ManagePackageVersionsCentrally)' != 'true'">[23.0.2]</Version><VersionOverride Condition="'$(ManagePackageVersionsCentrally)' == 'true'">[23.0.2]</VersionOverride></PackageReference>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\WF.Sample.Oracle\WF.Sample.Oracle.csproj" />
+    <ProjectReference Include="..\WF.Sample.Oracle\WF.Sample.Oracle.csproj"/>
   </ItemGroup>
   <ItemGroup>
-    <Folder Include="Controllers\" />
-    <Folder Include="Models\" />
-    <Folder Include="Helpers\" />
-    <Folder Include="Extensions\" />
+    <Folder Include="Controllers\"/>
+    <Folder Include="Models\"/>
+    <Folder Include="Helpers\"/>
+    <Folder Include="Extensions\"/>
   </ItemGroup>
   <ItemGroup>
-    <None Remove="autofac.json" />
+    <None Remove="autofac.json"/>
   </ItemGroup>
   <ItemGroup>
-    <Content Remove="autofac.json" />
+    <Content Remove="autofac.json"/>
   </ItemGroup>
   <ItemGroup>
-    <Content Include="autofac.json" />
+    <Content Include="autofac.json"/>
   </ItemGroup>
   <ItemGroup>
     <Content Update="autofac.json">
