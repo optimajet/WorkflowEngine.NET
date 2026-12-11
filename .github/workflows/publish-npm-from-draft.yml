@@ -7,6 +7,10 @@ on:
       version:
         required: true
         type: string
+      release_id:
+        description: ID of the GitHub release containing the approved archives
+        required: true
+        type: string
       npm_tag:
         required: true
         type: string
@@ -23,10 +27,6 @@ on:
         required: true
         type: string
 
-permissions:
-  contents: read
-  id-token: write
-
 concurrency:
   group: workflowengine-npm-production
   cancel-in-progress: false
@@ -34,6 +34,9 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write # GitHub requires push access to read draft release assets.
+      id-token: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -53,6 +56,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_ID: ${{ inputs.release_id }}
           NPM_TAG: ${{ inputs.npm_tag }}
           CANDIDATE_ID: ${{ inputs.candidate_id }}
           MANIFEST_SHA256: ${{ inputs.manifest_sha256 }}
@@ -64,4 +68,4 @@ jobs:
           name: npm-receipt-${{ inputs.correlation_id }}
           path: npm-receipt.json
           overwrite: true
-          if-no-files-found: error
+          if-no-files-found: ${{ job.status == 'success' && 'error' || 'warn' }}

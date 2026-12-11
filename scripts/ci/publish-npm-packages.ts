@@ -66,9 +66,9 @@ async function command(command: string, args: string[], env: NodeJS.ProcessEnv):
 const defaults: NpmPublishDependencies = { request: fetch, run: command };
 
 type RegistryTransport = Pick<NpmPublishDependencies, 'request'>;
-async function bytes(url: string, headers: Record<string, string>, dependencies: RegistryTransport): Promise<Uint8Array> {
+async function bytes(url: string, label: string, headers: Record<string, string>, dependencies: RegistryTransport): Promise<Uint8Array> {
   const response = await dependencies.request(url, { headers, signal: AbortSignal.timeout(60_000) });
-  if (!response.ok) throw new Error(`Download failed with HTTP ${response.status}`);
+  if (!response.ok) throw new Error(`Cannot download ${label}: HTTP ${response.status}`);
   const result = new Uint8Array(await response.arrayBuffer());
   if (result.length > 256 * 1024 * 1024) throw new Error('npm asset exceeds size limit');
   return result;
@@ -111,13 +111,20 @@ export async function publishNpmPackages(env: NodeJS.ProcessEnv, dependencies: N
   const version = required('RELEASE_VERSION'), expectedDigest = required('PUBLIC_MANIFEST_SHA256');
   if (!/^[a-f0-9]{64}$/.test(expectedDigest) || !/^[a-f0-9]{64}$/.test(required('MANIFEST_SHA256')) || !/^[a-zA-Z0-9._-]+$/.test(required('CANDIDATE_ID')) || !/^[a-f0-9-]{16,64}$/.test(required('CORRELATION_ID'))) throw new Error('Invalid npm dispatch identity');
   const headers = { Authorization: `Bearer ${env.GH_TOKEN}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2026-03-10' };
-  const release = JSON.parse(Buffer.from(await bytes(`https://api.github.com/repos/${env.GITHUB_REPOSITORY}/releases/tags/${encodeURIComponent(version)}`, headers, dependencies)).toString('utf8')) as { id: number; assets: { name: string; url: string }[] };
+  const releaseId = required('RELEASE_ID');
+  if (!/^[1-9]\d*$/.test(releaseId) || !Number.isSafeInteger(Number(releaseId))) throw new Error('Invalid GitHub release ID');
+  const releasesUrl = `https://api.github.com/repos/${env.GITHUB_REPOSITORY}/releases`;
+  const release = JSON.parse(Buffer.from(await bytes(`${releasesUrl}/${releaseId}`, `GitHub release ${releaseId} for ${version}`, headers, dependencies)).toString('utf8')) as {
+    id: number; tag_name: string; assets: { name: string; url: string }[];
+  };
+  if (release.id !== Number(releaseId) || release.tag_name !== version) throw new Error(`GitHub release ${releaseId} does not match version ${version}`);
   const asset = (name: string) => {
     const matches = release.assets.filter(item => item.name === name);
     if (matches.length !== 1 || !matches[0].url.startsWith(`https://api.github.com/repos/${env.GITHUB_REPOSITORY}/releases/assets/`)) throw new Error(`Missing or duplicate release asset: ${name}`);
     return matches[0];
   };
-  const manifestBytes = await bytes(asset('npm-public-manifest.json').url, { ...headers, Accept: 'application/octet-stream' }, dependencies);
+  const downloadAsset = (name: string) => bytes(asset(name).url, `${name} from GitHub release ${releaseId}`, { ...headers, Accept: 'application/octet-stream' }, dependencies);
+  const manifestBytes = await downloadAsset('npm-public-manifest.json');
   if (hash(manifestBytes) !== expectedDigest) throw new Error('Public npm manifest digest mismatch');
   const manifest = validateNpmManifest(JSON.parse(Buffer.from(manifestBytes).toString('utf8')), version);
   if (manifest.npmTag !== required('NPM_TAG')) throw new Error('npm tag differs from the approved manifest');
@@ -129,7 +136,7 @@ export async function publishNpmPackages(env: NodeJS.ProcessEnv, dependencies: N
     const npmEnv = { ...env, WFE_NPM_WORKDIR: directory, NPM_CONFIG_USERCONFIG: npmrc, npm_config_userconfig: npmrc, NPM_CONFIG_GLOBALCONFIG: globalNpmrc, npm_config_globalconfig: globalNpmrc, NPM_CONFIG_REGISTRY: 'https://registry.npmjs.org/', npm_config_registry: 'https://registry.npmjs.org/' };
     if (await dependencies.run('npm', ['--version'], npmEnv) !== '11.21.0') throw new Error('The hosted publisher requires npm 11.21.0');
     for (const item of manifest.packages) {
-      const content = await bytes(asset(item.file).url, { ...headers, Accept: 'application/octet-stream' }, dependencies);
+      const content = await downloadAsset(item.file);
       verifyNpmAsset(content, item);
       await writeFile(join(directory, item.file), content, { flag: 'wx' });
     }
