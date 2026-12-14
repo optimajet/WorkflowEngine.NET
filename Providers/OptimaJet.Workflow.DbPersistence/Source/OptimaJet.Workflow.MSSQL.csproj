@@ -57,4 +57,4 @@
     <None Remove="Scripts\CreateCalendarNameColumn.sql"/>
     <EmbeddedResource Include="Scripts\CreateCalendarNameColumn.sql"/>
   </ItemGroup>
-</Project>
+<PropertyGroup Label="ReleaseSourceIdentity"><SignAssembly>true</SignAssembly><PublicSign>true</PublicSign><AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)release-public-key.pub</AssemblyOriginatorKeyFile></PropertyGroup></Project>
